@@ -508,6 +508,10 @@
       justify-content: center; flex-shrink: 0; transition: all .2s;
     }
     .chat-send-btn:hover { background: var(--green2); transform: scale(1.08); }
+    .chat-bubble { text-align: left; }
+    .chat-link { color: var(--green); font-weight: 800; text-decoration: underline; }
+    .chat-ts { display: flex; justify-content: center; }
+    .chat-ts:not(:empty) { margin-bottom: 8px; }
     .chat-img { width: 100%; border-radius: 12px; margin: 6px 0 2px; display: block; }
     .chat-cta { text-align: center; padding: 6px 0 2px; }
     .chat-cta p { font-size: 13px; color: rgba(255,255,255,.72); margin-bottom: 11px; line-height: 1.5; }
@@ -624,6 +628,7 @@
     .nx-faq summary { cursor: pointer; font-weight: 700; font-size: 16px; }
     .nx-faq p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.72); line-height: 1.6; }
   </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 
@@ -1752,146 +1757,78 @@ document.querySelectorAll('a[href*="tab=signup"]').forEach(a => {
 });
 
 // ── Hero Chat ─────────────────────────────────────────────────
+// Desde 29/11/2026 é o VENDEDOR de verdade (o mesmo do WhatsApp e da tela de
+// cadastro), não mais um roteiro fixo com prints. Conversa com
+// https://tipflow.business/api/signup-chat (canal "site"): a 1ª mensagem passa
+// por uma verificação Cloudflare Turnstile invisível; depois vale um token de
+// sessão. Os 4 botões só puxam a conversa (mandam o texto pro vendedor).
 (function () {
-  function signupUrl() { return 'https://tipflow.business/?tab=signup&lang=' + getLang(); }
-  var CHAT = {
+  var API = 'https://tipflow.business/api/signup-chat';
+  var SITEKEY = '0x4AAAAAADz72C0bsmi2qWPK';
+  var TS_LANG = { pt: 'pt-br', es: 'es', en: 'en' };
+  var SESSION_KEY = 'tipflow_site_chat_session';
+  var MAX_TEXT = 800;
+  var TXT = {
     pt: {
-      greeting: "Oi! 👋 Me conta — qual é o seu maior problema hoje no seu negócio de limpeza?",
-      freeQ: "Tem mais alguma dúvida?",
-      finalCta: "🚀 Começar grátis — 30 dias sem cartão",
-      flows: [
-        { label:"📍 Não sei onde minha equipe está", botText:"Chega de ficar ligando! Quando sua cleaner apertar 'A Caminho' e 'Cheguei' no app, você recebe a atualização na hora. Olha como aparece para você:", img:"./screenshots/job-modal.png", closing:"Cada passo da sua equipe registrado automaticamente — sem você precisar perguntar nada.", btnLabel:"📍 Rastrear Minha Equipe Grátis" },
-        { label:"💸 Perco dinheiro e não sei onde", botText:"Clientes esquecem de pagar e despesas invisíveis sugam seu lucro. O robô calcula tudo:", img:"./screenshots/dashboard.png", closing:"Descubra o dinheiro que está ficando para trás.", btnLabel:"💰 Ver Meu Lucro Real" },
-        { label:"📱 Passo o dia organizando pelo WhatsApp", botText:"Você agenda em 5 segundos e o robô avisa sua equipe e seu cliente sozinho:", img:"./screenshots/agenda.png", closing:"Pare de ser escravo do WhatsApp.", btnLabel:"📅 Organizar Minha Agenda Grátis" },
-        { label:"💬 Não sei falar inglês com clientes", botText:"Você digita em português e o robô traduz e envia em inglês fluente para seu cliente. Olha como chega no celular do americano:", img:"./screenshots/sms-chat.png", closing:"Quer destravar seu inglês hoje?", btnLabel:"🚀 Ativar Meu Tradutor Grátis", isTranslatorDemo:true },
-      ],
-      translateDemo: {
-        intro: "🎉 Teste grátis — sem cadastro!\nVocê tem 3 traduções gratuitas para experimentar.\nDigite em português e veja como chega para o seu cliente americano:",
-        placeholder: "Ex: Oi Sarah, a limpeza vai custar $200...",
-        translateBtn: "Traduzir agora →",
-        loading: "🤖 Traduzindo...",
-        resultLabel: "✨ É assim que o TipFlow fala com seus clientes americanos!",
-        tryAgain: "↩ Traduzir outra mensagem",
-        limitReachedMsg: "Você usou suas 3 traduções grátis! 🎉\nO TipFlow faz muito mais — agenda, pagamentos, equipe e robô que fala inglês por você.\nTeste completo grátis por 30 dias, sem cartão!",
-        exhaustedMsg: "Suas traduções grátis acabaram!\nQuer continuar? Crie sua conta grátis:",
-        ctaBtn: "🚀 Criar minha conta grátis →",
-        error: "Ops! Algo deu errado. Tenta de novo?",
-        counterLabels: [
-          "○ ○ ○  Traduções esgotadas",
-          "● ○ ○  1 tradução restante",
-          "● ● ○  2 traduções restantes",
-          "● ● ●  3 traduções disponíveis",
-        ],
-      },
+      greeting: "Oi! 👋 Eu sou a assistente do Tipflow. Me conta: qual é o seu maior desafio hoje no seu negócio de limpeza?",
+      starters: ["📍 Não sei onde minha equipe está", "💸 Perco dinheiro e não sei onde", "📱 Passo o dia organizando pelo WhatsApp", "💬 Não sei falar inglês com clientes"],
+      placeholder: "Escreva sua pergunta...",
+      signupLink: "👉 Criar minha conta grátis",
+      verifying: "Só um segundinho, estou verificando a conexão... Tente enviar de novo.",
+      limit: "Muitas mensagens agora 😅 Tente daqui a pouco, ou comece o teste grátis no botão verde acima.",
+      error: "Ops! Não consegui responder agora. Tente de novo.",
     },
     en: {
-      greeting: "Hi! 👋 Tell me — what's your biggest challenge running your cleaning business today?",
-      freeQ: "Any other questions?",
-      finalCta: "🚀 Start free — 30 days, no card",
-      flows: [
-        { label:"📍 I don't know where my team is", botText:"No more calling around! When your cleaner taps 'On My Way' and 'Arrived' in the app, you get the update instantly. Here's how it looks:", img:"./screenshots/job-modal.png", closing:"Every step of your team tracked automatically — no need to ask.", btnLabel:"📍 Track My Team Free" },
-        { label:"💸 I'm losing money and don't know where", botText:"Clients forget to pay and invisible expenses eat your profit. The robot calculates everything:", img:"./screenshots/dashboard.png", closing:"Find the money that's slipping away.", btnLabel:"💰 See My Real Profit" },
-        { label:"📱 I spend all day organizing on WhatsApp", botText:"Schedule in 5 seconds and the robot notifies your team and your client automatically:", img:"./screenshots/agenda.png", closing:"Stop being a slave to WhatsApp.", btnLabel:"📅 Organize My Schedule Free" },
-        { label:"💬 I struggle communicating in English", botText:"You type in your language and the robot translates and sends perfect English to your client. Here's how it arrives on their phone:", img:"./screenshots/sms-chat.png", closing:"Ready to communicate in English effortlessly?", btnLabel:"🚀 Unlock My English Translator", isTranslatorDemo:true },
-      ],
-      translateDemo: {
-        intro: "🎉 Free demo — no signup needed!\nYou have 3 free translations to try.\nType in your language and see how it arrives for your American client:",
-        placeholder: "E.g.: Hi Sarah, the cleaning will cost $200...",
-        translateBtn: "Translate now →",
-        loading: "🤖 Translating...",
-        resultLabel: "✨ This is how TipFlow talks to your American clients!",
-        tryAgain: "↩ Translate another message",
-        limitReachedMsg: "You used your 3 free translations! 🎉\nTipFlow does so much more — scheduling, payments, team management and a robot that speaks English for you.\nTry the full version free for 30 days, no card needed!",
-        exhaustedMsg: "Your free translations are over!\nWant to keep going? Create your free account:",
-        ctaBtn: "🚀 Create my free account →",
-        error: "Oops! Something went wrong. Try again?",
-        counterLabels: [
-          "○ ○ ○  No translations left",
-          "● ○ ○  1 translation left",
-          "● ● ○  2 translations left",
-          "● ● ●  3 translations available",
-        ],
-      },
+      greeting: "Hi! 👋 I'm the Tipflow assistant. Tell me: what's your biggest challenge running your cleaning business today?",
+      starters: ["📍 I don't know where my team is", "💸 I'm losing money and don't know where", "📱 I spend all day organizing on WhatsApp", "💬 I struggle communicating in English"],
+      placeholder: "Type your question...",
+      signupLink: "👉 Create my free account",
+      verifying: "One second, checking your connection... Please try sending again.",
+      limit: "Too many messages right now 😅 Try again in a bit, or start your free trial with the green button above.",
+      error: "Oops! I couldn't answer right now. Please try again.",
     },
     es: {
-      greeting: "¡Hola! 👋 Cuéntame — ¿cuál es tu mayor problema hoy en tu negocio de limpieza?",
-      freeQ: "¿Tienes alguna otra duda?",
-      finalCta: "🚀 Comenzar gratis — 30 días sin tarjeta",
-      flows: [
-        { label:"📍 No sé dónde está mi equipo", botText:"¡Deja de llamar! Cuando tu empleada presione 'En camino' y 'Llegué' en la app, recibes la actualización al instante. Mira cómo aparece:", img:"./screenshots/job-modal.png", closing:"Cada paso de tu equipo registrado automáticamente — sin que tengas que preguntar nada.", btnLabel:"📍 Rastrear Mi Equipo Gratis" },
-        { label:"💸 Pierdo dinero y no sé dónde", botText:"Los clientes olvidan pagar y los gastos invisibles se comen tu ganancia. El robot calcula todo:", img:"./screenshots/dashboard.png", closing:"Descubre el dinero que se está perdiendo.", btnLabel:"💰 Ver Mi Ganancia Real" },
-        { label:"📱 Paso el día organizando por WhatsApp", botText:"Agendas en 5 segundos y el robot avisa a tu equipo y a tu cliente solo:", img:"./screenshots/agenda.png", closing:"Deja de ser esclavo de WhatsApp.", btnLabel:"📅 Organizar Mi Agenda Gratis" },
-        { label:"💬 No sé hablar inglés con clientes", botText:"Escribes en español y el robot traduce y envía inglés fluido a tu cliente. Así llega al celular del americano:", img:"./screenshots/sms-chat.png", closing:"¿Listo para desbloquear tu inglés hoy?", btnLabel:"🚀 Activar Mi Traductor Gratis", isTranslatorDemo:true },
-      ],
-      translateDemo: {
-        intro: "🎉 Prueba gratis — ¡sin registro!\nTienes 3 traducciones gratis para probar.\nEscribe en tu idioma y mira cómo llega a tu cliente americano:",
-        placeholder: "Ej: Hola Sarah, la limpieza costará $200...",
-        translateBtn: "Traducir ahora →",
-        loading: "🤖 Traduciendo...",
-        resultLabel: "✨ ¡Así habla TipFlow con tus clientes americanos!",
-        tryAgain: "↩ Traducir otro mensaje",
-        limitReachedMsg: "¡Usaste tus 3 traducciones gratis! 🎉\nTipFlow hace mucho más — agenda, pagos, equipo y un robot que habla inglés por ti.\n¡Prueba completa gratis por 30 días, sin tarjeta!",
-        exhaustedMsg: "¡Tus traducciones gratis se acabaron!\n¿Quieres seguir? Crea tu cuenta gratis:",
-        ctaBtn: "🚀 Crear mi cuenta gratis →",
-        error: "¡Ups! Algo salió mal. ¿Intentar de nuevo?",
-        counterLabels: [
-          "○ ○ ○  Traducciones agotadas",
-          "● ○ ○  1 traducción restante",
-          "● ● ○  2 traducciones restantes",
-          "● ● ●  3 traducciones disponibles",
-        ],
-      },
+      greeting: "¡Hola! 👋 Soy la asistente de Tipflow. Cuéntame: ¿cuál es tu mayor desafío hoy en tu negocio de limpieza?",
+      starters: ["📍 No sé dónde está mi equipo", "💸 Pierdo dinero y no sé dónde", "📱 Paso el día organizando por WhatsApp", "💬 No sé hablar inglés con clientes"],
+      placeholder: "Escribe tu pregunta...",
+      signupLink: "👉 Crear mi cuenta gratis",
+      verifying: "Un segundito, verificando la conexión... Intenta enviar de nuevo.",
+      limit: "Demasiados mensajes ahora 😅 Intenta en un rato, o empieza la prueba gratis con el botón verde de arriba.",
+      error: "¡Ups! No pude responder ahora. Intenta de nuevo.",
     },
   };
-  var FLOWS = [
-    {
-      label:    "📍 Não sei onde minha equipe está",
-      botText:  "Chega de ficar ligando! Quando sua cleaner apertar 'A Caminho' e 'Cheguei' no app, você recebe a atualização na hora. Olha como aparece para você:",
-      img:      "./screenshots/job-modal.png",
-      closing:  "Cada passo da sua equipe registrado automaticamente — sem você precisar perguntar nada.",
-      btnLabel: "📍 Rastrear Minha Equipe Grátis",
-    },
-    {
-      label:    "💸 Perco dinheiro e não sei onde",
-      botText:  "Clientes esquecem de pagar e despesas invisíveis sugam seu lucro. O robô calcula tudo:",
-      img:      "./screenshots/dashboard.png",
-      closing:  "Descubra o dinheiro que está ficando para trás.",
-      btnLabel: "💰 Ver Meu Lucro Real",
-    },
-    {
-      label:    "📱 Passo o dia organizando pelo WhatsApp",
-      botText:  "Você agenda em 5 segundos e o robô avisa sua equipe e seu cliente sozinho:",
-      img:      "./screenshots/agenda.png",
-      closing:  "Pare de ser escravo do WhatsApp.",
-      btnLabel: "📅 Organizar Minha Agenda Grátis",
-    },
-    {
-      label:    "💬 Não sei falar inglês com clientes",
-      botText:  "Você digita em português e o robô traduz e envia em inglês fluente para seu cliente. Olha como chega no celular do americano:",
-      img:      "./screenshots/sms-chat.png",
-      closing:  "Quer destravar seu inglês hoje?",
-      btnLabel: "🚀 Ativar Meu Tradutor Grátis",
-    },
-  ];
 
-  var FREE_MAX = 3;
-  var DEMO_MAX = 3;
-  var freeCount = 0;
-  var freeHist  = [];
-  var busy = false;
-  var currentFlow = null;
+  var busy = false, started = false, tsToken = '', tsWidget = null;
+  var sessionToken = '';
+  try { sessionToken = sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) {}
 
-  function getLang() { return localStorage.getItem('tipflow_site_lang') || 'pt'; }
-  function getI18n() { return CHAT[getLang()] || CHAT.pt; }
-  function getBox()  { return document.getElementById('chatMessages'); }
+  function getLang() { var l = localStorage.getItem('tipflow_site_lang') || 'pt'; return TXT[l] ? l : 'pt'; }
+  function t() { return TXT[getLang()]; }
+  function getBox() { return document.getElementById('chatMessages'); }
   function getArea() { return document.getElementById('chatInput'); }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  // Só links do próprio Tipflow viram clicáveis (o servidor já remove o resto).
+  function linkify(text) {
+    return esc(text).replace(/https:\/\/(www\.)?tipflow\.business[^\s<]*/g, function (url) {
+      var clean = url.replace(/[).,!?]+$/, '');
+      var tail = url.slice(clean.length);
+      var href = clean.replace(/&amp;/g, '&');
+      var isSignup = /tab=signup/.test(href);
+      var label = isSignup ? t().signupLink : clean;
+      return '<a href="' + esc(href) + '" target="_blank" rel="noopener" class="chat-link"' +
+        (isSignup ? ' onclick="if(window.fbq)fbq(\'track\',\'Lead\')"' : '') + '>' + label + '</a>' + tail;
+    });
+  }
 
   function addBubble(who, text, animate) {
     var box = getBox();
     if (!box) return;
     var d = document.createElement('div');
     d.className = 'chat-bubble chat-bubble-' + who;
-    d.textContent = text;
+    if (who === 'bot') d.innerHTML = linkify(text); else d.textContent = text;
     if (animate !== false) {
       d.style.opacity = '0'; d.style.transform = 'translateY(8px)';
       requestAnimationFrame(function () {
@@ -1903,17 +1840,6 @@ document.querySelectorAll('a[href*="tab=signup"]').forEach(a => {
     box.scrollTop = box.scrollHeight;
   }
 
-  function addElem(el, delay) {
-    setTimeout(function () {
-      var box = getBox();
-      if (!box) return;
-      el.style.opacity = '0';
-      box.appendChild(el);
-      requestAnimationFrame(function () { el.style.transition = 'opacity .4s'; el.style.opacity = '1'; });
-      box.scrollTop = box.scrollHeight;
-    }, delay || 0);
-  }
-
   function showTyping() {
     var box = getBox();
     if (!box) return;
@@ -1922,212 +1848,114 @@ document.querySelectorAll('a[href*="tab=signup"]').forEach(a => {
     d.innerHTML = '<span></span><span></span><span></span>';
     box.appendChild(d); box.scrollTop = box.scrollHeight;
   }
-  function hideTyping() { var t = document.getElementById('chatTyping'); if (t) t.remove(); }
+  function hideTyping() { var x = document.getElementById('chatTyping'); if (x) x.remove(); }
 
-  function renderButtons() {
+  function renderInput() {
     var a = getArea();
     if (!a) return;
-    var flows = getI18n().flows;
-    a.innerHTML = '<div class="quick-replies">' +
-      flows.map(function (f, i) {
-        return '<button class="quick-reply" onclick="chatFlowStart(' + i + ')">' + f.label + '</button>';
-      }).join('') + '</div>';
-  }
-
-  window.chatFlowStart = function (i) {
-    if (busy) return;
-    busy = true;
-    var flow = getI18n().flows[i];
-    currentFlow = i;
-    var a = getArea();
-    if (a) a.innerHTML = '';
-
-    addBubble('user', flow.label);
-    showTyping();
-
-    setTimeout(function () {
-      hideTyping();
-      addBubble('bot', flow.botText);
-
-      var img = document.createElement('img');
-      img.src = flow.img;
-      img.className = 'chat-img';
-      img.alt = '';
-      img.onerror = function () { this.style.display = 'none'; };
-      addElem(img, 300);
-
-      setTimeout(function () {
-        var cl = document.createElement('div');
-        cl.className = 'chat-bubble chat-bubble-bot';
-        cl.style.fontWeight = '600';
-        cl.textContent = flow.closing;
-        addElem(cl, 0);
-
-        setTimeout(function () {
-          if (flow.isTranslatorDemo) {
-            startTranslatorDemo();
-          } else {
-            showFlowCTA(flow.btnLabel);
-          }
-          busy = false;
-        }, 500);
-      }, 750);
-    }, 1000);
-  };
-
-  function startTranslatorDemo() {
-    addBubble('bot', getI18n().translateDemo.intro);
-    renderTranslateForm();
-  }
-
-  window.renderTranslateForm = function () {
-    var a = getArea();
-    if (!a) return;
-    var t = getI18n().translateDemo;
-    var demoCount = parseInt(localStorage.getItem('tipflow_demo_count') || '0', 10);
-    var remaining = Math.max(0, DEMO_MAX - demoCount);
-
-    if (remaining <= 0) {
-      a.innerHTML =
-        '<div class="translate-counter">' + t.counterLabels[0] + '</div>' +
-        '<div class="chat-cta">' +
-        '<p>' + t.exhaustedMsg.replace(/\n/g, '<br>') + '</p>' +
-        '<a href="' + signupUrl() + '" class="chat-cta-btn" onclick="if(window.fbq)fbq(\'track\',\'Lead\')">' + t.ctaBtn + '</a>' +
-        '</div>';
-      return;
-    }
-
+    var i18n = t();
     a.innerHTML =
-      '<div class="translate-counter">' + t.counterLabels[remaining] + '</div>' +
+      (started ? '' : '<div class="quick-replies">' + i18n.starters.map(function (s, i) {
+        return '<button class="quick-reply" onclick="chatStarter(' + i + ')">' + esc(s) + '</button>';
+      }).join('') + '</div>') +
+      '<div id="chatTs" class="chat-ts"></div>' +
       '<div class="chat-text-wrap">' +
-      '<input type="text" id="translateField" class="chat-text-input" placeholder="' + t.placeholder + '" onkeydown="if(event.key===\'Enter\')chatTranslateDemo(this.value)"/>' +
-      '</div>' +
-      '<div class="chat-cta" style="margin-top:10px">' +
-      '<button class="chat-cta-btn" onclick="chatTranslateDemo(document.getElementById(\'translateField\').value)">' + t.translateBtn + '</button>' +
+      '<input type="text" id="chatField" class="chat-text-input" maxlength="' + MAX_TEXT + '" placeholder="' + esc(i18n.placeholder) + '" onkeydown="if(event.key===\'Enter\')chatSend(this.value)"/>' +
+      '<button class="chat-send-btn" aria-label="Send" onclick="chatSend(document.getElementById(\'chatField\').value)">➤</button>' +
       '</div>';
-  };
-
-  window.chatTranslateDemo = async function (text) {
-    text = (text || '').trim();
-    if (!text || busy) return;
-    var demoCount = parseInt(localStorage.getItem('tipflow_demo_count') || '0', 10);
-    if (demoCount >= DEMO_MAX) { renderTranslateForm(); return; }
-
-    busy = true;
-    var t = getI18n().translateDemo;
-    var a = getArea();
-    addBubble('user', text);
-    if (a) a.innerHTML = '<div class="translate-counter">' + t.loading + '</div>';
-
-    try {
-      var r = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'translate', message: text, lang: currentLang }),
-      });
-      var data = await r.json();
-      var translation = (data.translation || '').trim();
-
-      demoCount++;
-      localStorage.setItem('tipflow_demo_count', String(demoCount));
-      var remaining = Math.max(0, DEMO_MAX - demoCount);
-
-      var resultDiv = document.createElement('div');
-      resultDiv.className = 'translate-result';
-      resultDiv.textContent = translation || '...';
-      addElem(resultDiv, 0);
-
-      var labelDiv = document.createElement('div');
-      labelDiv.className = 'chat-bubble chat-bubble-bot';
-      labelDiv.style.fontWeight = '600';
-      labelDiv.textContent = t.resultLabel;
-      addElem(labelDiv, 200);
-
-      setTimeout(function () {
-        if (demoCount >= DEMO_MAX) {
-          a.innerHTML =
-            '<div class="translate-counter">' + t.counterLabels[0] + '</div>' +
-            '<div class="chat-cta">' +
-            '<p>' + t.limitReachedMsg.replace(/\n/g, '<br>') + '</p>' +
-            '<a href="' + signupUrl() + '" class="chat-cta-btn" onclick="if(window.fbq)fbq(\'track\',\'Lead\')">' + t.ctaBtn + '</a>' +
-            '</div>';
-        } else {
-          a.innerHTML =
-            '<div class="translate-counter">' + t.counterLabels[remaining] + '</div>' +
-            '<div class="chat-cta">' +
-            '<button class="chat-cta-btn chat-cta-btn-secondary" onclick="renderTranslateForm()">' + t.tryAgain + '</button>' +
-            '</div>';
-        }
-        busy = false;
-      }, 400);
-    } catch (e) {
-      if (a) a.innerHTML = '<div class="translate-counter">' + t.error + '</div>';
-      busy = false;
-    }
-  };
-
-  function showFlowCTA(btnLabel) {
-    var a = getArea();
-    if (!a) return;
-    var i18n = getI18n();
-    a.innerHTML =
-      '<div class="chat-cta">' +
-      '<a href="' + signupUrl() + '" class="chat-cta-btn" onclick="if(window.fbq)fbq(\'track\',\'Lead\')">' + btnLabel + '</a>' +
-      '</div>' +
-      '<div style="margin-top:10px">' +
-      '<p style="font-size:12px;color:rgba(255,255,255,.4);text-align:center;margin-bottom:7px">' + i18n.freeQ + '</p>' +
-      '<div class="chat-text-wrap">' +
-      '<input type="text" id="chatField" class="chat-text-input" placeholder="..." onkeydown="if(event.key===\'Enter\')chatFreeMsg(this.value)"/>' +
-      '<button class="chat-send-btn" onclick="chatFreeMsg(document.getElementById(\'chatField\').value)">➤</button>' +
-      '</div></div>';
+    tsWidget = null; tsToken = '';
+    renderTurnstile();
   }
 
-  window.chatFreeMsg = async function (text) {
-    text = (text || '').trim();
+  // Verificação invisível ("interaction-only": só aparece desafio se parecer robô).
+  function renderTurnstile() {
+    if (sessionToken) return;
+    var el = document.getElementById('chatTs');
+    if (!el) return;
+    if (!window.turnstile) { setTimeout(renderTurnstile, 300); return; }
+    if (tsWidget !== null) return;
+    try {
+      tsWidget = window.turnstile.render(el, {
+        sitekey: SITEKEY, language: TS_LANG[getLang()] || 'auto', appearance: 'interaction-only',
+        callback: function (tok) { tsToken = tok; },
+        'expired-callback': function () { tsToken = ''; },
+        'error-callback': function () { tsToken = ''; },
+      });
+    } catch (e) { tsWidget = null; }
+  }
+
+  function waitForToken(ms) {
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      (function check() {
+        if (sessionToken || tsToken) return resolve(true);
+        if (Date.now() - start > ms) return resolve(false);
+        setTimeout(check, 200);
+      })();
+    });
+  }
+
+  window.chatStarter = function (i) { chatSend(t().starters[i]); };
+
+  window.chatSend = async function (text) {
+    text = String(text || '').trim().slice(0, MAX_TEXT);
     if (!text || busy) return;
     busy = true;
     var f = document.getElementById('chatField');
     if (f) f.value = '';
+    if (!started) {
+      started = true;
+      var qr = document.querySelector('#chatInput .quick-replies');
+      if (qr) qr.remove();
+    }
     addBubble('user', text);
-    freeHist.push({ role: 'user', content: text });
     showTyping();
+    var ok = await waitForToken(6000);
+    if (!ok) { hideTyping(); addBubble('bot', t().verifying); busy = false; return; }
     try {
-      var r = await fetch('/api/chat', {
+      var r = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: freeHist.slice(0, -1) }),
+        body: JSON.stringify({ text: text, lang: getLang(), channel: 'site', sessionToken: sessionToken || undefined, turnstileToken: sessionToken ? undefined : tsToken }),
       });
-      var data = await r.json();
-      hideTyping();
-      var reply = data.reply || '...';
-      addBubble('bot', reply);
-      freeHist.push({ role: 'assistant', content: reply });
-      freeCount++;
-      if (freeCount >= FREE_MAX) {
-        var fw = getArea();
-        if (fw) fw.innerHTML = '<div class="chat-cta"><a href="' + signupUrl() + '" class="chat-cta-btn" onclick="if(window.fbq)fbq(\'track\',\'Lead\')">' + getI18n().finalCta + '</a></div>';
+      var data = {};
+      try { data = await r.json(); } catch (e) {}
+      if (data.sessionToken && data.sessionToken !== sessionToken) {
+        sessionToken = data.sessionToken;
+        try { sessionStorage.setItem(SESSION_KEY, sessionToken); } catch (e) {}
       }
-    } catch (_) {
       hideTyping();
-      addBubble('bot', 'Ops! 😅');
+      if (r.ok && data.reply) {
+        addBubble('bot', data.reply);
+      } else if (r.status === 403) {
+        // Verificação vencida/recusada: limpa e verifica de novo.
+        sessionToken = ''; tsToken = '';
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        if (tsWidget !== null && window.turnstile) { try { window.turnstile.reset(tsWidget); } catch (e) {} } else { renderTurnstile(); }
+        addBubble('bot', t().verifying);
+      } else {
+        addBubble('bot', r.status === 429 ? t().limit : t().error);
+      }
+    } catch (e) {
+      hideTyping();
+      addBubble('bot', t().error);
     }
     busy = false;
   };
 
-  window.chatReset = function (lang) {
-    busy = false;
-    freeCount = 0;
-    freeHist = [];
-    currentFlow = null;
+  // Chamado pelo setLang: troca a saudação/botões enquanto ninguém conversou.
+  window.chatReset = function () {
+    if (started) return;
     var box = getBox();
     if (box) box.innerHTML = '';
-    addBubble('bot', (CHAT[lang] || CHAT.pt).greeting, false);
-    renderButtons();
+    addBubble('bot', t().greeting, false);
+    if (window.turnstile && tsWidget !== null) { try { window.turnstile.remove(tsWidget); } catch (e) {} }
+    renderInput();
   };
 
   // Init
-  addBubble('bot', getI18n().greeting, false);
-  renderButtons();
+  addBubble('bot', t().greeting, false);
+  renderInput();
 })();
 </script>
 </body>
