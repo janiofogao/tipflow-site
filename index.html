@@ -385,6 +385,9 @@
       font-size: 15px; font-weight: 700; text-decoration: none; transition: all .2s;
     }
     .btn-sms:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .btn-call { background: var(--green); border-color: var(--green); color: #fff; box-shadow: 0 6px 28px rgba(16,185,129,.35); }
+    .btn-call:hover { background: var(--green2); color: #fff; }
+    .support-note { font-size: 13px; color: var(--muted); margin-top: 14px; }
     .btn-wa {
       display: inline-flex; align-items: center; gap: 10px;
       background: #25D366; color: #fff; border: none; border-radius: 50px;
@@ -1155,10 +1158,14 @@
     <h2 data-i18n="supportTitle">Precisa de ajuda?</h2>
     <p data-i18n="supportDesc">Nossa equipe responde em português. Fale com a gente agora.</p>
     <div class="support-btns">
+      <a href="tel:+17043688020" class="btn-sms btn-call">
+        📞 <span data-i18n="supportCall">Ligar agora: (704) 368-8020</span>
+      </a>
       <a href="sms:+17043431460?body=Olá%2C%20quero%20saber%20mais%20sobre%20o%20Tipflow" class="btn-sms">
         📱 <span data-i18n="supportSms">Enviar SMS</span>
       </a>
     </div>
+    <div class="support-note" data-i18n="supportCallNote">Ligação atendida 24 horas, em português, inglês e espanhol</div>
   </section>
 
   <!-- FOOTER -->
@@ -1187,6 +1194,7 @@
         <div class="footer-col">
           <h4 data-i18n="footerContact">Contato</h4>
           <ul>
+            <li><a href="tel:+17043688020">📞 <span data-i18n="footerCall">Ligar</span>: (704) 368-8020</a></li>
             <li><a href="sms:+17043431460">📱 SMS</a></li>
             <li><a href="https://wa.me/17043431460" target="_blank">💬 WhatsApp</a></li>
           </ul>
@@ -1406,6 +1414,7 @@ const LANGS = {
     proName:'Profissional', proPeriod:'/mês — você + até 2 funcionárias', prf1:'Até 40 clientes', prf2:'Até 2 funcionárias com check-in', prf3:'200 lembretes por SMS por mês', prf4:'Faturas e recibos', entryCta:'Começar grátis', stdName:'Padrão',
     supportTitle:'Precisa de ajuda?', supportDesc:'Nossa equipe responde em português. Fale com a gente agora.',
     supportSms:'Enviar SMS', supportWa:'WhatsApp',
+    supportCall:'Ligar agora: (704) 368-8020', supportCallNote:'Ligação atendida 24 horas, em português, inglês e espanhol', footerCall:'Ligar',
     footerBrand:'O sistema inteligente para empresas de limpeza',
     footerProduct:'Produto', footerLegal:'Legal', footerContact:'Contato',
     footerPrivacy:'Política de Privacidade', footerTerms:'Termos de Uso',
@@ -1503,6 +1512,7 @@ const LANGS = {
     proName:'Professional', proPeriod:'/month — you + up to 2 workers', prf1:'Up to 40 clients', prf2:'Up to 2 workers with check-in', prf3:'200 SMS reminders per month', prf4:'Invoices and receipts', entryCta:'Start free', stdName:'Standard',
     supportTitle:'Need help?', supportDesc:'Our team responds fast. Talk to us now.',
     supportSms:'Send SMS', supportWa:'WhatsApp',
+    supportCall:'Call now: (704) 368-8020', supportCallNote:'Calls answered 24/7 in English, Portuguese and Spanish', footerCall:'Call',
     footerBrand:'Smart management for cleaning businesses',
     footerProduct:'Product', footerLegal:'Legal', footerContact:'Contact',
     footerPrivacy:'Privacy Policy', footerTerms:'Terms of Service',
@@ -1600,6 +1610,7 @@ const LANGS = {
     proName:'Profesional', proPeriod:'/mes — tú + hasta 2 empleadas', prf1:'Hasta 40 clientes', prf2:'Hasta 2 empleadas con check-in', prf3:'200 recordatorios por SMS al mes', prf4:'Facturas y recibos', entryCta:'Comenzar gratis', stdName:'Estándar',
     supportTitle:'¿Necesitas ayuda?', supportDesc:'Nuestro equipo responde rápido. Habla con nosotros.',
     supportSms:'Enviar SMS', supportWa:'WhatsApp',
+    supportCall:'Llamar ahora: (704) 368-8020', supportCallNote:'Llamadas atendidas las 24 horas, en español, inglés y portugués', footerCall:'Llamar',
     footerBrand:'El sistema inteligente para empresas de limpieza',
     footerProduct:'Producto', footerLegal:'Legal', footerContact:'Contacto',
     footerPrivacy:'Política de Privacidad', footerTerms:'Términos de Uso',
