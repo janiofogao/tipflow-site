@@ -388,6 +388,8 @@
     .btn-sms:hover { background: rgba(255,255,255,.1); color: #fff; }
     .btn-call { background: var(--green); border-color: var(--green); color: #fff; box-shadow: 0 6px 28px rgba(16,185,129,.35); }
     .btn-call:hover { background: var(--green2); color: #fff; }
+    .btn-wa { border-color: #25D366; color: #25D366; }
+    .btn-wa:hover { background: rgba(37,211,102,.12); color: #25D366; }
     .support-note { font-size: 13px; color: var(--muted); margin-top: 14px; }
     .btn-wa {
       display: inline-flex; align-items: center; gap: 10px;
@@ -688,7 +690,7 @@
         <p class="hero-ctx-sub" data-i18n="heroCtxSub">Agenda, equipe e pagamentos — tudo no celular</p>
         <div class="hero-ctx-ctas">
           <a href="https://tipflow.business/?tab=signup" class="hero-ctx-btn" data-i18n="heroCtxCta">🚀 Começar grátis — 30 dias sem cartão</a>
-          <a href="https://wa.me/17043431460?text=Oi!%20Vi%20o%20TipFlow%20e%20quero%20saber%20mais%20%F0%9F%98%8A" class="hero-ctx-wa-btn" target="_blank" rel="noopener" data-i18n="heroWaCta">💬 Fala com a gente no WhatsApp</a>
+          <a href="https://wa.me/17042069532?text=Oi!%20Vi%20o%20Tipflow%20e%20quero%20saber%20mais%20%F0%9F%98%8A" data-wa class="hero-ctx-wa-btn" target="_blank" rel="noopener" data-i18n="heroWaCta">💬 Fala com a gente no WhatsApp</a>
         </div>
         <div class="nx-stores">
           <a class="nx-store" href="https://apps.apple.com/app/id6811423795" target="_blank" rel="noopener" aria-label="App Store">
@@ -1163,6 +1165,9 @@
       <a href="tel:+17043688020" class="btn-sms btn-call">
         📞 <span data-i18n="supportCall">Ligar agora: (704) 368-8020</span>
       </a>
+      <a href="https://wa.me/17042069532?text=Oi!%20Vi%20o%20Tipflow%20e%20quero%20saber%20mais%20%F0%9F%98%8A" data-wa class="btn-sms btn-wa" target="_blank" rel="noopener">
+        💬 <span data-i18n="supportWa">WhatsApp</span>
+      </a>
       <a href="sms:+17043431460?body=Olá%2C%20quero%20saber%20mais%20sobre%20o%20Tipflow" class="btn-sms">
         📱 <span data-i18n="supportSms">Enviar SMS</span>
       </a>
@@ -1198,7 +1203,7 @@
           <ul>
             <li><a href="tel:+17043688020">📞 <span data-i18n="footerCall">Ligar</span>: (704) 368-8020</a></li>
             <li><a href="sms:+17043431460">📱 SMS</a></li>
-            <li><a href="https://wa.me/17043431460" target="_blank">💬 WhatsApp</a></li>
+            <li><a href="https://wa.me/17042069532?text=Oi!%20Vi%20o%20Tipflow%20e%20quero%20saber%20mais%20%F0%9F%98%8A" data-wa target="_blank" rel="noopener">💬 WhatsApp</a></li>
           </ul>
         </div>
       </div>
@@ -1677,6 +1682,10 @@ function setLang(l) {
     if (d[k] !== undefined) el.textContent = d[k];
   });
   document.documentElement.lang = l;
+  // WhatsApp do vendedor (+1 704-206-9532, 01/12/2026): a mensagem pronta
+  // segue o idioma escolhido -- o robô responde no idioma da 1ª mensagem.
+  const waText = { pt: "Oi! Vi o Tipflow e quero saber mais 😊", en: "Hi! I saw Tipflow and want to know more 😊", es: "¡Hola! Vi Tipflow y quiero saber más 😊" }[l] || "Hi! I saw Tipflow and want to know more 😊";
+  document.querySelectorAll("a[data-wa]").forEach((a) => { a.href = "https://wa.me/17042069532?text=" + encodeURIComponent(waText); });
   document.querySelectorAll('.lang-btn').forEach(btn => {
     btn.classList.toggle('active', btn.textContent.toLowerCase().includes(l));
   });
