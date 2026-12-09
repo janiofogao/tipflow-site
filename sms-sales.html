@@ -24,6 +24,10 @@
     .number { font-size: 28px; font-weight: 800; color: #0f3460; margin: 4px 0 12px; }
     .btn { display: inline-block; background: #16a34a; color: #fff; text-decoration: none; font-weight: 800; padding: 12px 28px; border-radius: 999px; }
     .textus .consent { text-align: left; }
+    .optin { display: flex; gap: 10px; align-items: flex-start; text-align: left; margin-top: 12px; font-size: 14px; cursor: pointer; }
+    .optin input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: #16a34a; cursor: pointer; }
+    .btn.disabled { background: #d1d5db; color: #6b7280; pointer-events: none; }
+    .hint { font-size: 12px; color: #9ca3af; margin-top: 8px; }
     footer { text-align: center; color: #9ca3af; font-size: 13px; padding: 24px 16px 40px; }
   </style>
 </head>
@@ -42,13 +46,17 @@
       <div class="textus" id="text-us">
         <div class="label">Text us</div>
         <div class="number">(704) 368-8020</div>
-        <a class="btn" href="sms:+17043688020">💬 Text us</a>
-        <div class="consent" style="margin-top:12px">By texting us, you agree to receive customer care and marketing SMS from Tipflow LLC about our software. Message frequency may vary. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. Your mobile information will not be sold or shared with third parties for promotional or marketing purposes. <a href="https://www.tipflow.business/privacy">Privacy Policy</a> · <a href="https://www.tipflow.business/terms">Terms</a></div>
+        <label class="optin consent" for="sms-optin">
+          <input type="checkbox" id="sms-optin" name="sms-optin" />
+          <span>I agree to receive customer care and marketing SMS from Tipflow LLC about our software at the number I text from. Message frequency may vary. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. Your mobile information will not be sold or shared with third parties for promotional or marketing purposes. <a href="https://www.tipflow.business/privacy">Privacy Policy</a> · <a href="https://www.tipflow.business/terms">Terms</a></span>
+        </label>
+        <div style="margin-top:16px"><a class="btn disabled" id="text-us-btn" href="sms:+17043688020" aria-disabled="true">💬 Text us</a></div>
+        <div class="hint" id="optin-hint">Check the box above to text us.</div>
       </div>
 
       <div class="section">
         <div class="label">How consent is obtained</div>
-        <div>You always text us first, at <strong>(704) 368-8020</strong> — using the “Text us” button above (or on <a href="https://www.tipflow.business">tipflow.business</a> and in our ads). The disclosure above is always shown next to the number. When you text us, we immediately reply:</div>
+        <div>You always text us first, at <strong>(704) 368-8020</strong>. On this page, the “Text us” button only works after you check the SMS opt-in box above, which is unchecked by default. The disclosure is always shown next to the number. When you text us, we immediately reply:</div>
         <div class="sample">“Tipflow: Thanks for texting us! You are now subscribed to customer care and marketing SMS from Tipflow about our software. Msg freq may vary. Std msg &amp; data rates apply. Reply STOP to opt out, HELP for help. We will not share or sell your mobile information for marketing/promotional purposes.”</div>
         <p style="margin-top:8px">We never text people who haven't contacted us, and we don't buy or use contact lists.</p>
       </div>
@@ -60,7 +68,7 @@
           <li>A link to start the free trial</li>
           <li>At most one follow-up, within 24 hours of your last message</li>
         </ul>
-        <div class="sample">“Tipflow plans start at $9.99/month, and every plan starts with a 30-day free trial, no card needed. Start here: https://tipflow.business/w/Ab12Cd34”</div>
+        <div class="sample">“Tipflow plans start at $9.99/month, and every plan starts with a 30-day free trial, no card needed. Start here: https://tipflow.business/w/Ab12Cd34 Reply STOP to opt out.”</div>
       </div>
 
       <div class="section">
@@ -80,5 +88,20 @@
     </div>
   </main>
   <footer>Tipflow LLC · Matthews, NC · Msg &amp; data rates may apply · Reply STOP to opt out, HELP for help.</footer>
+  <script>
+    (function () {
+      var box = document.getElementById("sms-optin");
+      var btn = document.getElementById("text-us-btn");
+      var hint = document.getElementById("optin-hint");
+      function sync() {
+        btn.classList.toggle("disabled", !box.checked);
+        btn.setAttribute("aria-disabled", box.checked ? "false" : "true");
+        hint.style.display = box.checked ? "none" : "block";
+      }
+      box.addEventListener("change", sync);
+      btn.addEventListener("click", function (e) { if (!box.checked) e.preventDefault(); });
+      sync();
+    })();
+  </script>
 </body>
 </html>
