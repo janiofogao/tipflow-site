@@ -681,6 +681,34 @@
     </div>
   </div>
 
+  <!-- LEIZA: aparece só pra quem vem do anúncio dela (utm_content = id do anúncio na Meta), 30/12/2026 -->
+  <style>
+    #leiza{display:none;padding:74px 16px 18px;max-width:430px;margin:0 auto;text-align:center;color:#fff}
+    body.from-leiza #leiza{display:block}
+    body.from-leiza section.hero{padding-top:12px}
+    #leiza .lz-box{position:relative;border-radius:18px;overflow:hidden;border:2px solid #8BE04E;height:310px;cursor:pointer;background:#000}
+    #leiza .lz-box.playing{height:auto}
+    #leiza video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+    #leiza .lz-box.playing video{height:auto;max-height:78vh;object-fit:contain}
+    #leiza .lz-play,#leiza .lz-tap{position:absolute;bottom:10px;background:rgba(0,0,0,.65);color:#fff;pointer-events:none}
+    #leiza .lz-play{left:10px;width:46px;height:46px;border-radius:50%;font-size:18px;line-height:46px}
+    #leiza .lz-tap{right:10px;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
+    #leiza .lz-box.playing .lz-play,#leiza .lz-box.playing .lz-tap{display:none}
+    #leiza .lz-q1,#leiza .lz-q2{font-size:23px;line-height:1.22;font-weight:900;margin:14px 0 8px}
+    #leiza .lz-q2{color:#8BE04E;margin:0 0 10px}
+    #leiza .lz-name{font-size:14px;font-weight:700}
+    #leiza .lz-rel{font-size:11px;opacity:.6;margin-bottom:12px}
+    #leiza .lz-cta{display:block;background:#8BE04E;color:#050605;text-decoration:none;font-weight:900;font-size:16px;border-radius:12px;padding:15px 8px}
+  </style>
+  <section id="leiza">
+    <div class="lz-box"><video playsinline preload="none" poster="/leiza/capa.jpg"></video>
+      <div class="lz-play">&#9654;</div><div class="lz-tap"></div></div>
+    <div class="lz-q1"></div><div class="lz-q2"></div>
+    <div class="lz-name">Leiza &middot; Leiza's Cleaning Service</div>
+    <div class="lz-rel"></div>
+    <a class="lz-cta" href="https://tipflow.business/?tab=signup"></a>
+  </section>
+
   <!-- HERO -->
   <section class="hero hero-chat">
     <div class="hero-chat-inner">
@@ -1675,7 +1703,39 @@ let currentLang = (() => {
   } catch (_) { return 'pt'; }
 })();
 
+// ── Depoimento da Leiza: só pra quem vem do anúncio dela ───────
+const LEIZA_ADS = ['120253336171980551', '120253336172480551', '120253336198880551']; // PT, ES, EN
+const LEIZA_TXT = {
+  pt: { tap:'🔊 Toque pra ouvir', q1:'“Melhorou muito o meu trabalho depois que eu comecei a usar esse sistema.”', q2:'“Vem, usa o Tipflow!”', rel:'Leiza é irmã do criador do Tipflow', cta:'Começar grátis — 30 dias sem cartão' },
+  es: { tap:'🔊 Toca para escuchar', q1:'“Mi trabajo mejoró mucho desde que empecé a usar este sistema.”', q2:'“¡Ven, usa TipFlow!”', rel:'Leiza es hermana del creador de Tipflow · Video doblado', cta:'Empezar gratis — 30 días sin tarjeta' },
+  en: { tap:'🔊 Tap to listen', q1:'“My work got so much better after I started using this system.”', q2:'“Come on, use TipFlow!”', rel:'Leiza is the sister of Tipflow’s creator · Dubbed video', cta:'Start free — 30 days, no card' }
+};
+const fromLeiza = LEIZA_ADS.includes(new URLSearchParams(window.location.search).get('utm_content'));
+function leizaLang(l) {
+  if (!fromLeiza) return;
+  const t = LEIZA_TXT[l] || LEIZA_TXT.pt, root = document.getElementById('leiza');
+  ['tap','q1','q2','rel','cta'].forEach(k => { root.querySelector('.lz-' + k).textContent = t[k]; });
+  const v = root.querySelector('video'), src = '/leiza/leiza_' + (LEIZA_TXT[l] ? l : 'pt') + '.mp4';
+  if (v.getAttribute('src') !== src) {
+    v.setAttribute('src', src); v.controls = false; v.load();
+    root.querySelector('.lz-box').classList.remove('playing');
+  }
+}
+if (fromLeiza) {
+  document.body.classList.add('from-leiza');
+  const box = document.querySelector('#leiza .lz-box'), v = box.querySelector('video');
+  box.addEventListener('click', () => {
+    if (box.classList.contains('playing')) return;
+    box.classList.add('playing'); v.controls = true; v.play();
+    if (window.clarity) window.clarity('event', 'leiza_play');
+  });
+  document.querySelector('#leiza .lz-cta').addEventListener('click', () => {
+    if (window.clarity) window.clarity('event', 'leiza_cta');
+  });
+}
+
 function setLang(l) {
+  leizaLang(l);
   currentLang = l;
   localStorage.setItem('tipflow_site_lang', l);
   const d = LANGS[l];
